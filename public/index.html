@@ -374,6 +374,32 @@
                             class="w-6 h-6 text-yellow-700"></i>
                         <h3 class="text-xl font-bold text-gray-800" data-i18n="soil">Soil</h3>
                     </div>
+                    <div class="mb-4">
+                        <div class="flex gap-2 mb-3">
+                            <select id="soilStateSelect" class="flex-1 px-3 py-2 rounded-lg border-gray-300 border shadow-sm text-sm" onchange="handleStateChange(this.value)">
+                                <option value="">Select State</option>
+                                <option value="Maharashtra">Maharashtra</option>
+                                <option value="Karnataka">Karnataka</option>
+                                <option value="Punjab">Punjab</option>
+                                <option value="Haryana">Haryana</option>
+                                <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                <option value="Rajasthan">Rajasthan</option>
+                                <option value="Gujarat">Gujarat</option>
+                                <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                <option value="Tamil Nadu">Tamil Nadu</option>
+                                <option value="West Bengal">West Bengal</option>
+                            </select>
+                            <select id="soilCitySelect" class="flex-1 px-3 py-2 rounded-lg border-gray-300 border shadow-sm text-sm" disabled onchange="handleCityChange(this.value)">
+                                <option value="">Select City</option>
+                            </select>
+                            <button id="checkSoilBtn" class="bg-green-500 text-white px-4 py-2 rounded-lg shadow-md hover:bg-green-600 transition-colors" disabled onclick="handleCheckSoil()">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="window.testSoilDropdowns()" class="bg-blue-500 text-white px-3 py-2 rounded-lg shadow-md text-xs">
+                                Test
+                            </button>
+                        </div>
+                    </div>
                     <div>
                         <p class="text-sm text-gray-600"><span data-i18n="basedOn">Based on</span> <span id="soilLocation">...</span>, <span
                                 id="soilCrop">...</span> (Mock):</p>
@@ -1200,6 +1226,403 @@
                 document.body.appendChild(wrap);
             }
         });
+
+        // ========== SOIL DROPDOWN FUNCTIONS ==========
+        // State and city data
+        const statesAndCitiesData = {
+            'Maharashtra': ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Aurangabad', 'Solapur', 'Kolhapur', 'Satara', 'Sangli', 'Latur'],
+            'Karnataka': ['Bangalore', 'Mysore', 'Hubli', 'Mangalore', 'Belgaum', 'Gulbarga', 'Davanagere', 'Bellary', 'Bijapur', 'Shimoga'],
+            'Punjab': ['Chandigarh', 'Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala', 'Bathinda', 'Mohali', 'Firozpur', 'Hoshiarpur', 'Moga'],
+            'Haryana': ['Gurgaon', 'Faridabad', 'Panipat', 'Ambala', 'Yamunanagar', 'Rohtak', 'Hisar', 'Karnal', 'Sonipat', 'Panchkula'],
+            'Uttar Pradesh': ['Lucknow', 'Kanpur', 'Ghaziabad', 'Agra', 'Varanasi', 'Meerut', 'Allahabad', 'Bareilly', 'Aligarh', 'Moradabad'],
+            'Rajasthan': ['Jaipur', 'Jodhpur', 'Kota', 'Bikaner', 'Udaipur', 'Ajmer', 'Bhilwara', 'Alwar', 'Bharatpur', 'Sikar'],
+            'Gujarat': ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Junagadh', 'Anand', 'Navsari'],
+            'Madhya Pradesh': ['Bhopal', 'Indore', 'Gwalior', 'Jabalpur', 'Ujjain', 'Sagar', 'Dewas', 'Satna', 'Ratlam', 'Rewa'],
+            'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli', 'Tiruppur', 'Erode', 'Vellore', 'Thoothukudi'],
+            'West Bengal': ['Kolkata', 'Howrah', 'Durgapur', 'Asansol', 'Siliguri', 'Malda', 'Burdwan', 'Kharagpur', 'Haldia', 'Raiganj']
+        };
+
+        // Soil condition data - Diverse data for different cities
+        const soilConditionsData = {
+            // Maharashtra
+            'Mumbai': { N: 'Low', P: 'Low', K: 'Medium', recommendation: 'Add NPK 19-19-19 complex fertilizer for coastal soil' },
+            'Pune': { N: 'Good', P: 'Excellent', K: 'Good', recommendation: 'Soil well suited for sugarcane. Add organic matter' },
+            'Nagpur': { N: 'Excellent', P: 'Medium', K: 'Low', recommendation: 'Perfect for cotton. Add Potassium Sulphate' },
+            'Nashik': { N: 'Good', P: 'Good', K: 'Excellent', recommendation: 'Ideal for grape cultivation. Maintain current levels' },
+            'Aurangabad': { N: 'Medium', P: 'Low', K: 'Good', recommendation: 'Add DAP and organic compost for better yield' },
+            'Solapur': { N: 'Low', P: 'Good', K: 'Medium', recommendation: 'Semi-arid soil. Add Urea and drip irrigation' },
+            'Kolhapur': { N: 'Excellent', P: 'Excellent', K: 'Good', recommendation: 'Rich black soil. Perfect for multiple crops' },
+            'Satara': { N: 'Good', P: 'Medium', K: 'Excellent', recommendation: 'Good for turmeric. Add phosphorus fertilizer' },
+            'Sangli': { N: 'Medium', P: 'Excellent', K: 'Medium', recommendation: 'Suitable for grapes. Maintain phosphorus levels' },
+            'Latur': { N: 'Low', P: 'Low', K: 'Low', recommendation: 'Drought prone area. Add complete NPK 12-32-16 fertilizer' },
+
+            // Punjab  
+            'Chandigarh': { N: 'Excellent', P: 'Excellent', K: 'Good', recommendation: 'Premium soil quality. Maintain with organic farming' },
+            'Ludhiana': { N: 'Good', P: 'Low', K: 'Good', recommendation: 'Wheat belt soil. Add Diammonium Phosphate (DAP)' },
+            'Amritsar': { N: 'Excellent', P: 'Medium', K: 'Excellent', recommendation: 'Perfect for rice-wheat system. Add micronutrients' },
+            'Jalandhar': { N: 'Medium', P: 'Good', K: 'Medium', recommendation: 'Good for paddy. Use balanced fertilization' },
+            'Patiala': { N: 'Good', P: 'Excellent', K: 'Low', recommendation: 'Add Muriate of Potash for better grain quality' },
+            'Bathinda': { N: 'Low', P: 'Medium', K: 'Good', recommendation: 'Cotton growing area. Add nitrogen-rich fertilizers' },
+            'Mohali': { N: 'Excellent', P: 'Good', K: 'Excellent', recommendation: 'Balanced soil. Suitable for vegetable cultivation' },
+            'Firozpur': { N: 'Medium', P: 'Low', K: 'Medium', recommendation: 'Border area soil. Add phosphorus and organic matter' },
+            'Hoshiarpur': { N: 'Good', P: 'Good', K: 'Low', recommendation: 'Hill area soil. Add potassium fertilizers' },
+            'Moga': { N: 'Excellent', P: 'Medium', K: 'Good', recommendation: 'Prime agricultural land. Maintain nutrient balance' },
+
+            // Karnataka
+            'Bangalore': { N: 'Medium', P: 'Good', K: 'Good', recommendation: 'Urban periphery soil. Add organic compost' },
+            'Mysore': { N: 'Good', P: 'Excellent', K: 'Medium', recommendation: 'Suitable for sugarcane and ragi. Add potash' },
+            'Hubli': { N: 'Low', P: 'Medium', K: 'Excellent', recommendation: 'Black cotton soil. Add nitrogen fertilizers' },
+            'Mangalore': { N: 'Excellent', P: 'Low', K: 'Good', recommendation: 'Coastal laterite soil. Add rock phosphate' },
+            'Belgaum': { N: 'Good', P: 'Good', K: 'Low', recommendation: 'Sugar belt area. Add sulphate of potash' },
+
+            // Other states with varied data
+            'Lucknow': { N: 'Medium', P: 'Low', K: 'Good', recommendation: 'Gangetic alluvial soil. Add phosphatic fertilizers' },
+            'Jaipur': { N: 'Low', P: 'Medium', K: 'Low', recommendation: 'Arid soil. Add complete fertilizer and organic matter' },
+            'Ahmedabad': { N: 'Good', P: 'Low', K: 'Medium', recommendation: 'Semi-arid soil. Focus on water retention and DAP' },
+            'Bhopal': { N: 'Excellent', P: 'Medium', K: 'Excellent', recommendation: 'Black soil region. Suitable for soybean cultivation' },
+            'Chennai': { N: 'Low', P: 'Good', K: 'Low', recommendation: 'Coastal sandy soil. Add nitrogen and potash fertilizers' },
+            'Kolkata': { N: 'Excellent', P: 'Good', K: 'Medium', recommendation: 'Deltaic alluvial soil. Good for rice cultivation' },
+
+            // Default fallback for cities not specifically listed
+            'default': { N: 'Medium', P: 'Medium', K: 'Medium', recommendation: 'Standard soil condition. Apply balanced NPK fertilizer' }
+        };
+
+        // Global function to handle state change
+        function handleStateChange(selectedState) {
+            console.log('State changed to:', selectedState);
+            const citySelect = document.getElementById('soilCitySelect');
+            const checkSoilBtn = document.getElementById('checkSoilBtn');
+            
+            if (!citySelect || !checkSoilBtn) {
+                console.log('Elements not found');
+                return;
+            }
+
+            citySelect.innerHTML = '<option value="">Select City</option>';
+            citySelect.disabled = !selectedState;
+            checkSoilBtn.disabled = true;
+
+            if (selectedState && statesAndCitiesData[selectedState]) {
+                console.log('Adding cities:', statesAndCitiesData[selectedState]);
+                statesAndCitiesData[selectedState].forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    citySelect.appendChild(option);
+                });
+                citySelect.disabled = false;
+            }
+        }
+
+        // Global function to handle city change
+        function handleCityChange(selectedCity) {
+            console.log('City changed to:', selectedCity);
+            const checkSoilBtn = document.getElementById('checkSoilBtn');
+            if (checkSoilBtn) {
+                checkSoilBtn.disabled = !selectedCity;
+            }
+        }
+
+        // Global function to handle check soil button click
+        function handleCheckSoil() {
+            const stateSelect = document.getElementById('soilStateSelect');
+            const citySelect = document.getElementById('soilCitySelect');
+            
+            if (stateSelect && citySelect) {
+                const selectedState = stateSelect.value;
+                const selectedCity = citySelect.value;
+                
+                console.log('Checking soil for:', selectedCity, selectedState);
+                
+                if (selectedState && selectedCity) {
+                    updateSoilConditionDisplay(selectedCity, selectedState);
+                }
+            }
+        }
+
+        // Function to update soil display
+        function updateSoilConditionDisplay(city, state) {
+            const soilLocationElement = document.getElementById('soilLocation');
+            
+            // Get soil data for the city, or create varied random data if not found
+            let soilData = soilConditionsData[city];
+            
+            if (!soilData) {
+                // Create varied random soil data for cities not in our database
+                const nValues = ['Low', 'Medium', 'Good', 'Excellent'];
+                const pValues = ['Low', 'Medium', 'Good', 'Excellent'];
+                const kValues = ['Low', 'Medium', 'Good', 'Excellent'];
+                
+                const randomN = nValues[Math.floor(Math.random() * nValues.length)];
+                const randomP = pValues[Math.floor(Math.random() * pValues.length)];
+                const randomK = kValues[Math.floor(Math.random() * kValues.length)];
+                
+                // Create contextual recommendations based on the random values
+                let recommendation = 'Apply ';
+                if (randomN === 'Low') recommendation += 'Urea for Nitrogen, ';
+                if (randomP === 'Low') recommendation += 'DAP for Phosphorus, ';
+                if (randomK === 'Low') recommendation += 'Muriate of Potash for Potassium, ';
+                
+                if (recommendation === 'Apply ') {
+                    recommendation = `Excellent soil condition for ${city}. Maintain current nutrient levels`;
+                } else {
+                    recommendation = recommendation.slice(0, -2) + ` to improve soil quality in ${city}`;
+                }
+                
+                soilData = {
+                    N: randomN,
+                    P: randomP,
+                    K: randomK,
+                    recommendation: recommendation
+                };
+            }
+
+            // Update location display
+            if (soilLocationElement) {
+                soilLocationElement.textContent = `${city}, ${state}`;
+            }
+
+            // Update NPK values with colors
+            const npdElements = document.querySelectorAll('.bg-gray-100');
+            if (npdElements.length >= 3) {
+                updateNutrientElement(npdElements[0], 'N', soilData.N);
+                updateNutrientElement(npdElements[1], 'P', soilData.P);
+                updateNutrientElement(npdElements[2], 'K', soilData.K);
+            }
+
+            // Update recommendation
+            const recommendElement = document.querySelector('[data-i18n="recommend"]');
+            if (recommendElement) {
+                recommendElement.innerHTML = `<span data-i18n="recommend">Recommend:</span> ${soilData.recommendation}`;
+            }
+
+            console.log('Soil condition updated for', city, state);
+        }
+
+        // Helper function to update nutrient display
+        function updateNutrientElement(element, nutrient, value) {
+            let colorClass;
+            switch(value.toLowerCase()) {
+                case 'excellent': colorClass = 'text-green-700'; break;
+                case 'good': colorClass = 'text-green-600'; break;
+                case 'medium': colorClass = 'text-yellow-600'; break;
+                case 'low': colorClass = 'text-red-600'; break;
+                default: colorClass = 'text-gray-600';
+            }
+            
+            element.innerHTML = `${nutrient}: <span class="font-bold ${colorClass}">${value}</span>`;
+        }
+
+        // Test function
+        function testSoilDropdowns() {
+            console.log('=== SOIL DROPDOWN TEST ===');
+            console.log('States available:', Object.keys(statesAndCitiesData));
+            console.log('Functions loaded successfully!');
+            
+            const stateSelect = document.getElementById('soilStateSelect');
+            const citySelect = document.getElementById('soilCitySelect');
+            console.log('State select found:', !!stateSelect);
+            console.log('City select found:', !!citySelect);
+            
+            alert('Soil dropdown functions are working! Check console for details.');
+        }
+
+        // ========== REALISTIC MARKET PRICE UPDATES ==========
+        // Market price data with base prices
+        let marketPrices = {
+            wheat: { 
+                price: 2037, 
+                location: 'Panchkula Mandi',
+                change: 0.9,
+                trend: 'down',
+                basePrice: 2037,
+                minPrice: 1950,
+                maxPrice: 2200
+            },
+            rice: { 
+                price: 3177, 
+                location: 'Karnal Mandi',
+                change: 1.4,
+                trend: 'down',
+                basePrice: 3177,
+                minPrice: 3000,
+                maxPrice: 3400
+            },
+            cotton: { 
+                price: 6433, 
+                location: 'Hisar Mandi',
+                change: 0.8,
+                trend: 'up',
+                basePrice: 6433,
+                minPrice: 6200,
+                maxPrice: 6700
+            }
+        };
+
+        // Function to update market prices realistically
+        function updateMarketPrices() {
+            Object.keys(marketPrices).forEach(crop => {
+                const priceData = marketPrices[crop];
+                const previousPrice = priceData.price;
+                
+                // Random price change between -3 to +3 rupees
+                const priceChange = Math.floor(Math.random() * 7) - 3; // -3 to +3
+                
+                // Apply the change
+                let newPrice = previousPrice + priceChange;
+                
+                // Ensure price stays within realistic bounds
+                newPrice = Math.max(priceData.minPrice, Math.min(priceData.maxPrice, newPrice));
+                
+                // Calculate percentage change from previous price (for immediate trend)
+                const immediatePercentChange = ((newPrice - previousPrice) / previousPrice * 100);
+                
+                // Calculate percentage change from base price (for overall trend)
+                const overallPercentChange = ((newPrice - priceData.basePrice) / priceData.basePrice * 100);
+                
+                // Determine trend and color based on immediate change
+                let trend = 'neutral';
+                let changeClass = 'text-gray-500';
+                
+                if (immediatePercentChange > 0) {
+                    trend = 'up';
+                    changeClass = 'text-green-600';
+                } else if (immediatePercentChange < 0) {
+                    trend = 'down';
+                    changeClass = 'text-red-600';
+                }
+                
+                // Update the data
+                marketPrices[crop].price = newPrice;
+                marketPrices[crop].change = Math.abs(immediatePercentChange);
+                marketPrices[crop].trend = trend;
+                marketPrices[crop].overallChange = overallPercentChange;
+                
+                // Log the change for debugging
+                if (priceChange !== 0) {
+                    console.log(`${crop.toUpperCase()}: ₹${previousPrice} → ₹${newPrice} (${immediatePercentChange > 0 ? '+' : ''}${immediatePercentChange.toFixed(2)}%)`);
+                }
+                
+                // Update DOM elements
+                updateMarketPriceDisplay(crop, newPrice, immediatePercentChange, changeClass, priceData.location);
+            });
+        }
+
+        // Function to update market price display in DOM
+        function updateMarketPriceDisplay(crop, price, percentChange, changeClass, location) {
+            // Find the market price elements
+            const priceElements = document.querySelectorAll('.space-y-3 > div, .space-y-3 > *');
+            
+            priceElements.forEach(element => {
+                const cropNameElement = element.querySelector('p, h3, div');
+                if (cropNameElement && cropNameElement.textContent.toLowerCase().includes(crop)) {
+                    // Update price
+                    const priceElement = element.querySelector('[class*="font-bold"], [class*="text-2xl"], .text-right');
+                    if (priceElement) {
+                        priceElement.textContent = `₹${price.toLocaleString()}/qtl`;
+                        
+                        // Add price change animation
+                        addPriceChangeAnimation(priceElement, percentChange >= 0);
+                    }
+                    
+                    // Update percentage and trend with proper icons
+                    const changeElement = element.querySelector('[class*="text-green"], [class*="text-red"], .text-xs, small');
+                    if (changeElement) {
+                        // Determine icon and styling based on price change
+                        let iconHtml = '';
+                        let containerClass = 'flex items-center gap-1 text-xs font-semibold';
+                        
+                        if (percentChange > 0) {
+                            // Price increased - Green up arrow
+                            iconHtml = '<i data-lucide="trending-up" class="w-3 h-3 text-green-600"></i>';
+                            containerClass += ' text-green-600';
+                        } else if (percentChange < 0) {
+                            // Price decreased - Red down arrow  
+                            iconHtml = '<i data-lucide="trending-down" class="w-3 h-3 text-red-600"></i>';
+                            containerClass += ' text-red-600';
+                        } else {
+                            // No change - Gray equal sign
+                            iconHtml = '<i data-lucide="minus" class="w-3 h-3 text-gray-500"></i>';
+                            containerClass += ' text-gray-500';
+                        }
+                        
+                        // Update the change element with icon and percentage
+                        changeElement.className = containerClass;
+                        changeElement.innerHTML = `${iconHtml} ${Math.abs(percentChange).toFixed(1)}%`;
+                        
+                        // Re-initialize Lucide icons for the new icon
+                        setTimeout(() => {
+                            if (typeof lucide !== 'undefined') {
+                                lucide.createIcons();
+                            }
+                        }, 100);
+                    }
+                    
+                    // Update location
+                    const locationElement = element.querySelector('.text-gray-500, .text-sm');
+                    if (locationElement && !locationElement.innerHTML.includes('lucide')) {
+                        locationElement.textContent = location;
+                    }
+                }
+            });
+        }
+
+        // Initialize market price updates
+        function initializeMarketUpdates() {
+            console.log('Starting realistic market price updates every 25 seconds...');
+            
+            // Update immediately when page loads
+            setTimeout(() => {
+                updateMarketPrices();
+            }, 2000);
+            
+            // Then update every 25 seconds
+            setInterval(() => {
+                updateMarketPrices();
+                console.log('Market prices updated:', new Date().toLocaleTimeString());
+            }, 25000); // 25 seconds
+        }
+
+        // Function to add visual price change animation
+        function addPriceChangeAnimation(element, isIncrease) {
+            // Add pulse effect and color change
+            element.style.transition = 'all 0.6s ease';
+            element.style.transform = 'scale(1.05)';
+            element.style.fontWeight = 'bold';
+            
+            if (isIncrease) {
+                element.style.backgroundColor = '#dcfce7'; // light green
+                element.style.color = '#15803d'; // dark green
+                element.style.boxShadow = '0 0 10px rgba(34, 197, 94, 0.3)'; // green glow
+            } else {
+                element.style.backgroundColor = '#fef2f2'; // light red  
+                element.style.color = '#dc2626'; // dark red
+                element.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.3)'; // red glow
+            }
+            
+            // Reset animation after delay
+            setTimeout(() => {
+                element.style.transform = 'scale(1)';
+                element.style.backgroundColor = 'transparent';
+                element.style.color = '';
+                element.style.boxShadow = 'none';
+                element.style.fontWeight = '';
+            }, 1500);
+        }
+
+        // Start market updates when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            // Small delay to ensure elements are rendered
+            setTimeout(initializeMarketUpdates, 3000);
+        });
+
+        // Also start when user reaches dashboard
+        function startMarketUpdatesOnDashboard() {
+            if (!window.marketUpdatesStarted) {
+                initializeMarketUpdates();
+                window.marketUpdatesStarted = true;
+            }
+        }
 
     </script>
 </body>
